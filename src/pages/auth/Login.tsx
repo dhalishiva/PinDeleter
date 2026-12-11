@@ -22,10 +22,11 @@ const passwordSchema = z.object({
   password: z.string().min(1, 'Enter your password'),
 });
 const codeSchema = z.object({
+  // Supabase can be set to send 6–10 digit codes; ignore spaces/dashes from copy-paste.
   code: z
     .string()
-    .trim()
-    .regex(/^\d{6}$/, 'Enter the 6-digit code from the email'),
+    .transform((v) => v.replace(/[\s-]/g, ''))
+    .pipe(z.string().regex(/^\d{6,10}$/, 'Enter the code from the email (digits only)')),
 });
 
 function GoogleIcon() {
@@ -173,14 +174,14 @@ export default function Login({ mode }: { mode: 'login' | 'signup' }) {
                 </div>
                 <form onSubmit={codeForm.handleSubmit(verifyCode)} className="mt-5 space-y-3" noValidate>
                   <Label htmlFor="code" hint="(if your email shows one)">
-                    Or enter the 6-digit code
+                    Or enter the code from the email
                   </Label>
                   <Input
                     id="code"
                     inputMode="numeric"
                     autoComplete="one-time-code"
-                    maxLength={6}
-                    placeholder="123456"
+                    maxLength={12}
+                    placeholder="12345678"
                     {...codeForm.register('code')}
                     aria-describedby="code-error"
                   />
