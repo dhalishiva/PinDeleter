@@ -91,6 +91,20 @@ export type ItemDecision =
   | { kind: 'retry'; backoffMs: number }
   | { kind: 'failed'; reason: string };
 
+/**
+ * Pinterest returns 401 both for a revoked/expired user token and for app-level limits such as
+ * "Your application consumer type is not supported" (Trial access, app not approved for writes).
+ * Only the first means the user must reconnect.
+ */
+export function isAppAccessError(message: string | undefined): boolean {
+  return (
+    !!message &&
+    /consumer type|not supported|trial|standard access|not (?:allowed|permitted)|app(?:lication)? (?:is )?not|scope/i.test(
+      message,
+    )
+  );
+}
+
 /** Maps one Pinterest delete response to what the worker should do. `attempt` is 1-based (this attempt). */
 export function classifyDeleteOutcome(outcome: DeleteOutcome, attempt: number): ItemDecision {
   const s = outcome.status;
@@ -255,10 +269,19 @@ export async function processJob(deps: ProcessorDeps, job: JobRow): Promise<Proc
         }
 
         if (decision.kind === 'auth') {
-          const reason =
-            'Pinterest rejected our access to this account (HTTP 401) even after refreshing the token. Please reconnect the account.';
-          await repo.markConnectionError(job.connection_id, reason);
-          const skipped = await repo.skipRemaining(job.id, 'connection_error');
+          const pinterestSaid = outcome.message ? ` Pinterest said: “${outcome.message.slice(0, 200)}”` : '';
+          const appLimit = isAppAccessError(outcome.message);
+          const reason = appLimit
+            ? `Pinterest hasn’t allowed this app to delete pins yet (HTTP 401). Your account is still connected — this is an app-access limit, not a problem with your login.${pinterestSaid}`
+            : `Pinterest rejected our access to this account (HTTP 401) even after refreshing the token. Please reconnect the account.${pinterestSaid}`;
+          await repo.updateItem(item.id, {
+            status: 'pending',
+            attempts: attempt,
+            last_http_status: 401,
+            last_error: outcome.message ?? 'Unauthorized',
+          });
+          if (!appLimit) await repo.markConnectionError(job.connection_id, reason);
+          const skipped = await repo.skipRemaining(job.id, appLimit ? 'app_access' : 'connection_error');
           const row = await repo.incrementCounters(job.id, { skipped });
           await repo.updateJob(job.id, {
             status: 'failed',
