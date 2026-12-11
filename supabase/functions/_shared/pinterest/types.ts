@@ -1,6 +1,21 @@
 // Pinterest API v5 client contract (real + mock implementations).
 
-export const PINTEREST_SCOPES = ['boards:read', 'pins:read', 'pins:write', 'user_accounts:read'] as const;
+// Pinterest's DELETE /v5/pins/{id} requires BOTH pins:write and boards:write.
+export const PINTEREST_SCOPES = [
+  'boards:read',
+  'boards:write',
+  'pins:read',
+  'pins:write',
+  'user_accounts:read',
+] as const;
+
+/** Scopes a connection must have before we try to delete anything. */
+export const DELETE_REQUIRED_SCOPES = ['pins:write', 'boards:write'] as const;
+
+export function missingDeleteScopes(scopes: readonly string[] | null | undefined): string[] {
+  const have = new Set(scopes ?? []);
+  return DELETE_REQUIRED_SCOPES.filter((s) => !have.has(s));
+}
 export const PINTEREST_AUTHORIZE_URL = 'https://www.pinterest.com/oauth/';
 
 export interface PinterestTokens {

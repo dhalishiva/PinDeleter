@@ -14,6 +14,10 @@ import { formatDate, timeAgo } from '@/lib/format';
 import { toast } from '@/stores/ui';
 import type { Connection } from '@/lib/types';
 
+/** Pinterest needs both to delete a pin. Older connections were made without boards:write. */
+const needsPermission = (scopes: string[] | null | undefined) =>
+  !['pins:write', 'boards:write'].every((x) => (scopes ?? []).includes(x));
+
 export default function Accounts() {
   const { data: connections, isLoading } = useConnections();
   const { entitlement } = useEntitlement();
@@ -93,6 +97,8 @@ export default function Accounts() {
                   <div className="ml-auto">
                     {c.status === 'error' ? (
                       <Badge tone="danger">Needs reconnect</Badge>
+                    ) : needsPermission(c.scopes) ? (
+                      <Badge tone="sun">Reconnect to delete</Badge>
                     ) : (
                       <Badge tone="success">Connected</Badge>
                     )}
@@ -108,6 +114,13 @@ export default function Accounts() {
                     <dd className="font-extrabold">{timeAgo(c.last_synced_at)}</dd>
                   </div>
                 </dl>
+                {c.status !== 'error' && needsPermission(c.scopes) && (
+                  <p className="mt-4 flex items-start gap-2 rounded-2xl bg-sunflower-soft p-3 text-sm">
+                    <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-warning" aria-hidden />
+                    Pinterest needs one more permission before PinDeleter can delete pins. Click Reconnect and
+                    approve it — your pins and filters stay as they are.
+                  </p>
+                )}
                 {c.status === 'error' && c.last_error && (
                   <p className="mt-4 flex items-start gap-2 rounded-2xl bg-sunflower-soft p-3 text-sm">
                     <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-warning" aria-hidden />{' '}
@@ -115,7 +128,7 @@ export default function Accounts() {
                   </p>
                 )}
                 <div className="mt-5 flex flex-wrap gap-2">
-                  {c.status === 'error' ? (
+                  {c.status === 'error' || needsPermission(c.scopes) ? (
                     <Button
                       size="sm"
                       onClick={() => startConnect(c.id)}

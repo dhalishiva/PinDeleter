@@ -19,10 +19,11 @@ export interface ConnectionRow {
   token_expires_at: string | null;
   refresh_expires_at: string | null;
   status: 'active' | 'revoked' | 'error';
+  scopes?: string[] | null;
 }
 
 export const CONNECTION_SECRET_COLUMNS =
-  'id, user_id, pinterest_user_id, username, access_token_enc, refresh_token_enc, token_expires_at, refresh_expires_at, status';
+  'id, user_id, pinterest_user_id, username, access_token_enc, refresh_token_enc, token_expires_at, refresh_expires_at, status, scopes';
 
 class DbMockStore implements MockStore {
   async deletedIds(accountId: string): Promise<Set<string>> {

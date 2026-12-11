@@ -271,9 +271,12 @@ export async function processJob(deps: ProcessorDeps, job: JobRow): Promise<Proc
         if (decision.kind === 'auth') {
           const pinterestSaid = outcome.message ? ` Pinterest said: “${outcome.message.slice(0, 200)}”` : '';
           const appLimit = isAppAccessError(outcome.message);
-          const reason = appLimit
-            ? `Pinterest hasn’t allowed this app to delete pins yet (HTTP 401). Your account is still connected — this is an app-access limit, not a problem with your login.${pinterestSaid}`
-            : `Pinterest rejected our access to this account (HTTP 401) even after refreshing the token. Please reconnect the account.${pinterestSaid}`;
+          const missingScope = isMissingScopeError(outcome.message);
+          const reason = missingScope
+            ? `Pinterest needs one more permission before we can delete pins. Go to Accounts and click Reconnect, then run the job again.${pinterestSaid}`
+            : appLimit
+              ? `Pinterest hasn’t allowed this app to delete pins yet (HTTP 401). Your account is still connected — this is an app-access limit, not a problem with your login.${pinterestSaid}`
+              : `Pinterest rejected our access to this account (HTTP 401) even after refreshing the token. Please reconnect the account.${pinterestSaid}`;
           await repo.updateItem(item.id, {
             status: 'pending',
             attempts: attempt,
@@ -281,7 +284,10 @@ export async function processJob(deps: ProcessorDeps, job: JobRow): Promise<Proc
             last_error: outcome.message ?? 'Unauthorized',
           });
           if (!appLimit) await repo.markConnectionError(job.connection_id, reason);
-          const skipped = await repo.skipRemaining(job.id, appLimit ? 'app_access' : 'connection_error');
+          const skipped = await repo.skipRemaining(
+            job.id,
+            missingScope ? 'missing_permission' : appLimit ? 'app_access' : 'connection_error',
+          );
           const row = await repo.incrementCounters(job.id, { skipped });
           await repo.updateJob(job.id, {
             status: 'failed',

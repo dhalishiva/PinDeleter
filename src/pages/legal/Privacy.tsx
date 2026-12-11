@@ -149,6 +149,15 @@ export default function Privacy() {
           </tr>
           <tr>
             <td>
+              <code>boards:write</code>
+            </td>
+            <td>
+              Required by Pinterest, together with <code>pins:write</code>, to delete a pin from a board. We
+              never create, rename or delete your boards.
+            </td>
+          </tr>
+          <tr>
+            <td>
               <code>pins:read</code>
             </td>
             <td>To list your pins and, if you ask, fetch their engagement statistics.</td>

@@ -8,6 +8,8 @@ import { getProfilePlan } from '../_shared/jobs/repo-db.ts';
 import { loadConnection } from '../_shared/pinterest/index.ts';
 import { computeEntitlement, deletionAllowance, PLANS } from '../_shared/plans.ts';
 import { adminClient } from '../_shared/supabase.ts';
+import { isPinterestMock } from '../_shared/env.ts';
+import { missingDeleteScopes } from '../_shared/pinterest/types.ts';
 
 const Body = z.object({
   connectionId: z.string().uuid(),
@@ -33,6 +35,15 @@ Deno.serve(
     if (!conn) throw new HttpError(404, 'not_found', 'Connection not found.');
     if (conn.status !== 'active')
       throw new HttpError(409, 'connection_inactive', 'Reconnect this Pinterest account first.');
+    // Accounts connected before boards:write was requested can't delete: ask them to reconnect.
+    // Dry runs never call Pinterest, so they don't need it.
+    if (!body.dryRun && !isPinterestMock() && missingDeleteScopes(conn.scopes).length) {
+      throw new HttpError(
+        409,
+        'reconnect_required',
+        'Pinterest needs one more permission to delete pins. Go to Accounts and click Reconnect — it takes a few seconds.',
+      );
+    }
 
     const db = adminClient();
     const { data: active } = await db
