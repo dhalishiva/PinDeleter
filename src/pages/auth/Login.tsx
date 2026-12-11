@@ -79,7 +79,7 @@ export default function Login({ mode }: { mode: 'login' | 'signup' }) {
       options: { emailRedirectTo: redirectTo, shouldCreateUser: true },
     });
     if (error) {
-      toast.error('Could not send the link', error.message);
+      toast.error('Could not send the code', error.message);
       return;
     }
     setSentTo(email);
@@ -130,7 +130,7 @@ export default function Login({ mode }: { mode: 'login' | 'signup' }) {
                   ? `Sign in to continue to checkout for the ${PLANS[paidPlan].name}.`
                   : isSignup
                     ? `${FREE_DELETION_LIMIT} free deletions. No password needed.`
-                    : 'Sign in with a magic link or Google.'}
+                    : 'Sign in with a code sent to your email, or with Google.'}
               </p>
             </div>
 
@@ -169,15 +169,15 @@ export default function Login({ mode }: { mode: 'login' | 'signup' }) {
                   <MailCheck className="h-8 w-8 text-teal" aria-hidden />
                   <p className="mt-2 font-extrabold">Check your inbox</p>
                   <p className="mt-1 text-sm text-ink/80">
-                    We sent a sign-in link to <strong>{sentTo}</strong>. Open it on this device to continue.
+                    We sent a sign-in code to <strong>{sentTo}</strong>. Enter it below — it expires in 1
+                    hour.
                   </p>
                 </div>
                 <form onSubmit={codeForm.handleSubmit(verifyCode)} className="mt-5 space-y-3" noValidate>
-                  <Label htmlFor="code" hint="(if your email shows one)">
-                    Or enter the code from the email
-                  </Label>
+                  <Label htmlFor="code">Code from the email</Label>
                   <Input
                     id="code"
+                    autoFocus
                     inputMode="numeric"
                     autoComplete="one-time-code"
                     maxLength={12}
@@ -188,11 +188,11 @@ export default function Login({ mode }: { mode: 'login' | 'signup' }) {
                   <FieldError id="code-error" message={codeForm.formState.errors.code?.message} />
                   <Button
                     type="submit"
-                    variant="secondary"
+                    size="lg"
                     className="w-full"
                     loading={codeForm.formState.isSubmitting}
                   >
-                    Verify code
+                    Verify & continue
                   </Button>
                 </form>
                 <button
@@ -244,7 +244,7 @@ export default function Login({ mode }: { mode: 'login' | 'signup' }) {
                   onClick={() => setUsePassword(false)}
                   className="mt-4 w-full text-sm font-bold text-violet hover:underline"
                 >
-                  Use a magic link or Google instead
+                  Use an email code or Google instead
                 </button>
               </>
             ) : (
@@ -267,7 +267,7 @@ export default function Login({ mode }: { mode: 'login' | 'signup' }) {
                     loading={emailForm.formState.isSubmitting}
                     icon={<Mail className="h-5 w-5" aria-hidden />}
                   >
-                    {isSignup ? 'Email me a sign-up link' : 'Email me a magic link'}
+                    {isSignup ? 'Email me a sign-up code' : 'Email me a login code'}
                   </Button>
                 </form>
                 <div className="my-5 flex items-center gap-3 text-xs font-bold uppercase tracking-wider text-muted">
