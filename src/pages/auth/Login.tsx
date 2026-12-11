@@ -172,6 +172,11 @@ export default function Login({ mode }: { mode: 'login' | 'signup' }) {
                     We sent a sign-in code to <strong>{sentTo}</strong>. Enter it below — it expires in 1
                     hour.
                   </p>
+                  <p className="mt-3 rounded-2xl bg-raised/70 px-3 py-2 text-xs text-ink/80">
+                    <strong>Nothing in your inbox?</strong> Check your <strong>Spam</strong> or{' '}
+                    <strong>Promotions</strong> folder — it can take a minute to arrive. Mark it “Not spam” so
+                    future codes land in your inbox.
+                  </p>
                 </div>
                 <form onSubmit={codeForm.handleSubmit(verifyCode)} className="mt-5 space-y-3" noValidate>
                   <Label htmlFor="code">Code from the email</Label>
