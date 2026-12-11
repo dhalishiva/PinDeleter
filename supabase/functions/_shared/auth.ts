@@ -1,6 +1,6 @@
 // Request authentication: user JWTs and service-role calls (cron workers).
 import { timingSafeEqual } from './crypto.ts';
-import { env } from './env.ts';
+import { optionalEnv } from './env.ts';
 import { HttpError } from './http.ts';
 import { adminClient } from './supabase.ts';
 
@@ -25,13 +25,42 @@ export async function requireUser(req: Request): Promise<AuthedUser> {
   return { id: data.user.id, email: data.user.email ?? null };
 }
 
-/** Only allows calls carrying the service role key (pg_cron / internal calls). */
+/** Decodes a JWT payload without verifying it (verification happens at the platform gateway). */
+function jwtRole(token: string): string | null {
+  const part = token.split('.')[1];
+  if (!part) return null;
+  try {
+    const json = atob(
+      part
+        .replace(/-/g, '+')
+        .replace(/_/g, '/')
+        .padEnd(Math.ceil(part.length / 4) * 4, '='),
+    );
+    const role = (JSON.parse(json) as { role?: unknown }).role;
+    return typeof role === 'string' ? role : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Only allows calls carrying a service-role credential (pg_cron / internal calls).
+ *
+ * Accepted:
+ *  1. An exact match with any service/secret key the runtime exposes. Newer projects expose the
+ *     new-format secret key in SUPABASE_SERVICE_ROLE_KEY, so a legacy JWT stored in Vault no longer
+ *     matches it byte-for-byte.
+ *  2. A JWT whose role claim is `service_role`. Every function that calls this keeps
+ *     verify_jwt = true, so the Supabase gateway has already verified the signature against the
+ *     project's JWT secret before the request reaches us.
+ */
 export function requireServiceRole(req: Request): void {
   const token = bearer(req);
-  const keys = [env('SUPABASE_SERVICE_ROLE_KEY')];
-  if (!token || !keys.some((k) => timingSafeEqual(token, k))) {
-    throw new HttpError(401, 'unauthorized', 'Service role required.');
-  }
+  const keys = [optionalEnv('SUPABASE_SERVICE_ROLE_KEY'), optionalEnv('SUPABASE_SECRET_KEY')].filter(
+    (k): k is string => !!k,
+  );
+  const ok = !!token && (keys.some((k) => timingSafeEqual(token, k)) || jwtRole(token) === 'service_role');
+  if (!ok) throw new HttpError(401, 'unauthorized', 'Service role required.');
 }
 
 export function clientIp(req: Request): string {
