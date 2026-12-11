@@ -3,7 +3,7 @@ import { Link, Navigate, useSearchParams } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { Mail, MailCheck } from 'lucide-react';
+import { KeyRound, Mail, MailCheck } from 'lucide-react';
 import { Seo } from '@/components/Seo';
 import { Button } from '@/components/Button';
 import { LogoMark } from '@/components/Logo';
@@ -17,6 +17,10 @@ import { FREE_DELETION_LIMIT, PLANS, type PaidPlanId } from '@/config/site';
 import { cn } from '@/lib/cn';
 
 const emailSchema = z.object({ email: z.string().trim().email('Please enter a valid email address') });
+const passwordSchema = z.object({
+  email: z.string().trim().email('Please enter a valid email address'),
+  password: z.string().min(1, 'Enter your password'),
+});
 const codeSchema = z.object({
   code: z
     .string()
@@ -52,9 +56,13 @@ export default function Login({ mode }: { mode: 'login' | 'signup' }) {
   const next = paidPlan ? `/app/billing?checkout=${paidPlan}` : safeNext(params.get('next'));
   const [sentTo, setSentTo] = useState<string | null>(null);
   const [googleLoading, setGoogleLoading] = useState(false);
+  const [usePassword, setUsePassword] = useState(false);
 
   const emailForm = useForm<{ email: string }>({ resolver: zodResolver(emailSchema) });
   const codeForm = useForm<{ code: string }>({ resolver: zodResolver(codeSchema) });
+  const passwordForm = useForm<{ email: string; password: string }>({
+    resolver: zodResolver(passwordSchema),
+  });
 
   if (!loading && user) return <Navigate to={next} replace />;
 
@@ -80,6 +88,16 @@ export default function Login({ mode }: { mode: 'login' | 'signup' }) {
     if (!sentTo) return;
     const { error } = await supabase.auth.verifyOtp({ email: sentTo, token: code, type: 'email' });
     if (error) toast.error('That code didn’t work', error.message);
+  };
+
+  // For accounts that were given a password (e.g. reviewer/test accounts created in Supabase).
+  const signInWithPassword = async ({ email, password }: { email: string; password: string }) => {
+    if (!isConfigured) {
+      toast.error('Sign-in is not available', 'The app is not connected to its backend yet.');
+      return;
+    }
+    const { error } = await supabase.auth.signInWithPassword({ email, password });
+    if (error) toast.error('Couldn’t sign in', 'Check your email and password and try again.');
   };
 
   const google = async () => {
@@ -184,6 +202,50 @@ export default function Login({ mode }: { mode: 'login' | 'signup' }) {
                   Use a different email
                 </button>
               </div>
+            ) : usePassword && !isSignup ? (
+              <>
+                <form
+                  onSubmit={passwordForm.handleSubmit(signInWithPassword)}
+                  className="mt-6 space-y-3"
+                  noValidate
+                >
+                  <Label htmlFor="pw-email">Email address</Label>
+                  <Input
+                    id="pw-email"
+                    type="email"
+                    autoComplete="username"
+                    placeholder="you@example.com"
+                    aria-describedby="pw-email-error"
+                    {...passwordForm.register('email')}
+                  />
+                  <FieldError id="pw-email-error" message={passwordForm.formState.errors.email?.message} />
+                  <Label htmlFor="password">Password</Label>
+                  <Input
+                    id="password"
+                    type="password"
+                    autoComplete="current-password"
+                    aria-describedby="password-error"
+                    {...passwordForm.register('password')}
+                  />
+                  <FieldError id="password-error" message={passwordForm.formState.errors.password?.message} />
+                  <Button
+                    type="submit"
+                    className="w-full"
+                    size="lg"
+                    loading={passwordForm.formState.isSubmitting}
+                    icon={<KeyRound className="h-5 w-5" aria-hidden />}
+                  >
+                    Log in with password
+                  </Button>
+                </form>
+                <button
+                  type="button"
+                  onClick={() => setUsePassword(false)}
+                  className="mt-4 w-full text-sm font-bold text-violet hover:underline"
+                >
+                  Use a magic link or Google instead
+                </button>
+              </>
             ) : (
               <>
                 <form onSubmit={emailForm.handleSubmit(sendLink)} className="mt-6 space-y-3" noValidate>
@@ -220,6 +282,15 @@ export default function Login({ mode }: { mode: 'login' | 'signup' }) {
                 >
                   Continue with Google
                 </Button>
+                {!isSignup && (
+                  <button
+                    type="button"
+                    onClick={() => setUsePassword(true)}
+                    className="mt-4 w-full text-sm font-bold text-muted hover:text-ink hover:underline"
+                  >
+                    Have a password? Log in with password
+                  </button>
+                )}
               </>
             )}
             <p className="mt-6 text-center text-xs text-muted">
