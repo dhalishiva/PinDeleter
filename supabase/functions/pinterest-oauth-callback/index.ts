@@ -11,6 +11,9 @@ import { computeEntitlement } from '../_shared/plans.ts';
 import { adminClient } from '../_shared/supabase.ts';
 import { runSyncStep, startSyncRun } from '../_shared/sync/syncer.ts';
 
+const ALREADY_CONNECTED_MESSAGE =
+  'This Pinterest account is already connected to another PinDeleter account. Sign in with that account, or disconnect it there first (Accounts → Disconnect), then try again.';
+
 const Body = z.object({ code: z.string().min(1).max(512), state: z.string().min(20).max(128) });
 
 Deno.serve(
@@ -72,6 +75,20 @@ Deno.serve(
       throw err;
     }
 
+    // One Pinterest account ↔ one PinDeleter account.
+    const { data: elsewhere, error: elsewhereErr } = await db
+      .from('pinterest_connections')
+      .select('id')
+      .eq('pinterest_user_id', account.id)
+      .neq('user_id', user.id)
+      .neq('status', 'revoked')
+      .limit(1);
+    if (elsewhereErr) throw new Error(elsewhereErr.message);
+    if (elsewhere?.length) {
+      log.info('pinterest_already_connected_elsewhere', {});
+      throw new HttpError(409, 'already_connected_elsewhere', ALREADY_CONNECTED_MESSAGE);
+    }
+
     // Plan limit (a re-connect of an existing account is always allowed).
     const ent = computeEntitlement(await getProfilePlan(user.id));
     const slots = await usedConnectionSlots(user.id);
@@ -103,7 +120,12 @@ Deno.serve(
       )
       .select('id')
       .single();
-    if (error) throw new Error(error.message);
+    if (error) {
+      // Lost a race with another PinDeleter account connecting the same Pinterest account.
+      if (error.code === '23505')
+        throw new HttpError(409, 'already_connected_elsewhere', ALREADY_CONNECTED_MESSAGE);
+      throw new Error(error.message);
+    }
 
     const run = await startSyncRun(conn.id, user.id);
     runInBackground(runSyncStep(run));
