@@ -1,9 +1,10 @@
-// India: Razorpay webhooks. Safety net that issues the code (and emails it) even if the buyer
-// closed the tab before the checkout callback ran. Idempotent by event id.
-import { findCodeOrderByRazorpayId, issueCodeForOrder } from '../_shared/code-orders.ts';
+// India: Razorpay webhooks. Safety net that activates the plan (and emails the receipt) even if the
+// buyer closed the tab before the checkout callback ran. Idempotent by event id.
+import { findCodeOrderByRazorpayId, fulfillOrder } from '../_shared/code-orders.ts';
 import { env } from '../_shared/env.ts';
 import { errorJson, handler, json } from '../_shared/http.ts';
 import { errorFields, log } from '../_shared/log.ts';
+import { computeRevocation, type PlanId } from '../_shared/plans.ts';
 import { verifyWebhookSignature } from '../_shared/razorpay.ts';
 import { adminClient } from '../_shared/supabase.ts';
 
@@ -70,8 +71,8 @@ Deno.serve(
           outcome = 'amount_mismatch';
         } else {
           await db.from('code_orders').update({ raw_webhook: event }).eq('id', order.id);
-          const issued = await issueCodeForOrder(order, payment.id);
-          outcome = issued.newlyIssued ? 'code_issued' : 'already_issued';
+          const result = await fulfillOrder(order, payment.id);
+          outcome = result.activated ? 'plan_active' : `code_unapplied:${result.reason ?? 'no_user'}`;
         }
       } else if (event.event === 'payment.failed' && payment?.order_id) {
         await db
@@ -83,7 +84,7 @@ Deno.serve(
       } else if (event.event === 'refund.processed' && event.payload.refund) {
         const { data: order } = await db
           .from('code_orders')
-          .select('id, coupon_id')
+          .select('id, coupon_id, user_id, status')
           .eq('razorpay_payment_id', event.payload.refund.entity.payment_id)
           .maybeSingle();
         if (order) {
@@ -91,8 +92,26 @@ Deno.serve(
             .from('code_orders')
             .update({ status: 'refunded', refunded_at: new Date().toISOString() })
             .eq('id', order.id);
-          // Deactivates the code if it hasn't been used yet. A used code needs manual follow-up.
-          if (order.coupon_id) await db.from('coupons').update({ active: false }).eq('id', order.coupon_id);
+          if (order.coupon_id) {
+            const { data: coupon } = await db
+              .from('coupons')
+              .select('redemptions_count')
+              .eq('id', order.coupon_id)
+              .single();
+            await db.from('coupons').update({ active: false }).eq('id', order.coupon_id);
+            // The pass was applied: take back the 30 days it added.
+            if (order.status !== 'refunded' && order.user_id && (coupon?.redemptions_count ?? 0) > 0) {
+              const { data: profile } = await db
+                .from('profiles')
+                .select('plan, plan_expires_at')
+                .eq('id', order.user_id)
+                .single();
+              if (profile) {
+                const change = computeRevocation(profile as { plan: PlanId; plan_expires_at: string | null });
+                await db.from('profiles').update(change).eq('id', order.user_id);
+              }
+            }
+          }
           outcome = 'refunded';
         } else outcome = 'unknown_payment';
       }

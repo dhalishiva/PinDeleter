@@ -101,16 +101,15 @@ export default function Terms() {
           or fees your bank or PayPal may charge you.
         </li>
         <li>
-          <strong>Customers in India</strong> can instead buy a one-time code in Indian rupees through
-          Razorpay (UPI, cards, netbanking), under Razorpay’s terms. A bought code gives the same 30-day pass
-          as the matching USD plan once it is applied.
+          <strong>Customers in India</strong> can pay in Indian rupees through Razorpay (UPI, cards,
+          netbanking) on the Plans for India page, under Razorpay’s terms. An INR purchase gives the same
+          30-day pass as the matching USD plan and is applied to your account straight away.
         </li>
         <li>
-          <strong>Codes</strong> (launch codes, gift codes and bought codes) work once per account, have no
-          cash value and cannot be exchanged for money. A bought code can be gifted until it is used. Launch
-          codes are limited to the number of uses we announce and may be withdrawn before they are used up.
-          Abuse of codes (for example creating many accounts to reuse a launch code) lets us remove the
-          benefit.
+          <strong>Codes</strong> (launch codes and gift codes) work once per account, have no cash value and
+          cannot be exchanged for money. Launch codes are limited to the number of uses we announce and may be
+          withdrawn before they are used up. Abuse of codes (for example creating many accounts to reuse a
+          launch code) lets us remove the benefit.
         </li>
         <li>
           <strong>Lifetime access</strong> from a launch code means unlimited deletions on the stated number

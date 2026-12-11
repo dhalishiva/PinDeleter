@@ -3,7 +3,9 @@ import { ShieldCheck } from 'lucide-react';
 import { Spinner } from '@/components/ui';
 import { useAppConfig } from '@/features/config/useAppConfig';
 import { formatPrice, PLANS, type PaidPlanId } from '@/config/site';
-import { BuyCodeIndia } from './BuyCodeIndia';
+import { Link } from 'react-router-dom';
+import { IndianRupee } from 'lucide-react';
+import { formatInr, INR_PRICES_PAISE } from './india';
 import { RedeemCode } from './RedeemCode';
 
 const PayPalButtonsPanel = lazy(() => import('./PayPalButtonsPanel'));
@@ -51,7 +53,23 @@ export function Checkout({ plan, onPaid }: { plan: PaidPlanId; onPaid?: () => vo
           : ''}
       </p>
       <div className="mt-5 space-y-4 border-t border-line pt-5">
-        <BuyCodeIndia plan={plan} onApplied={onPaid} />
+        <Link
+          to={`/pricing/india?buy=${plan}`}
+          className="flex items-center gap-3 rounded-2xl bg-tint-sun p-4 transition hover:-translate-y-0.5"
+        >
+          <span className="rounded-full bg-surface p-2">
+            <IndianRupee className="h-4 w-4" aria-hidden />
+          </span>
+          <span className="flex-1">
+            <span className="block text-sm font-extrabold">From India? Pay in ₹ with UPI</span>
+            <span className="block text-xs text-muted">
+              {def.name} for {formatInr(INR_PRICES_PAISE[plan])} — UPI, cards & netbanking via Razorpay
+            </span>
+          </span>
+          <span aria-hidden className="font-black">
+            →
+          </span>
+        </Link>
         <div>
           <p className="mb-2 text-sm font-extrabold">Have a code?</p>
           <RedeemCode compact onRedeemed={() => onPaid?.()} />

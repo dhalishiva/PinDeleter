@@ -9,6 +9,7 @@ import {
 } from '../../supabase/functions/_shared/codes.ts';
 import { computeEntitlement } from '../../supabase/functions/_shared/plans.ts';
 import { hmacSha256Hex, timingSafeEqual } from '../../supabase/functions/_shared/crypto.ts';
+import { INR_PRICES_PAISE as UI_INR } from '@/features/billing/india';
 
 describe('codes', () => {
   it('generates readable, valid, unique codes', () => {
@@ -25,6 +26,10 @@ describe('codes', () => {
   it('normalises what people type', () => {
     expect(normalizeCode('  early100 ')).toBe('EARLY100');
     expect(normalizeCode('pd-7kqm w3xh 9tra')).toBe('PD-7KQMW3XH9TRA');
+  });
+
+  it('UI and server INR prices match', () => {
+    expect(UI_INR).toEqual(INR_PRICES_PAISE);
   });
 
   it('prices codes in INR', () => {

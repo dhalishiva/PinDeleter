@@ -51,8 +51,8 @@ export default function Refund() {
           use the <Link to="/contact">contact form</Link> with the topic “Billing &amp; refunds”.
         </li>
         <li>
-          Include your PayPal order ID or capture ID, or for codes bought in India your Razorpay order ID and
-          the code (all shown on the Billing page and in your receipt email).
+          Include your PayPal order ID or capture ID, or for payments in India your Razorpay order ID (all
+          shown on the Billing page and in your receipt email).
         </li>
         <li>We will confirm eligibility, usually within 2 business days.</li>
       </ol>
@@ -66,13 +66,12 @@ export default function Refund() {
         removed from your plan.
       </p>
 
-      <h2>6. Codes bought in India (Razorpay)</h2>
+      <h2>6. Payments in India (Razorpay)</h2>
       <p>
-        An <strong>unused</strong> code bought in INR can be refunded in full within 7 days of purchase. Once
-        a code has been applied, the 7-day rule in section 2 applies to the pass it activated. Approved
-        refunds go back through Razorpay to the original payment method in Indian rupees, usually within 5–7
-        business days, and the code is cancelled. Free launch codes (such as lifetime launch offers) were not
-        paid for and have no refund value.
+        Passes bought in Indian rupees follow the same 7-day rule as section 2. Approved refunds go back
+        through Razorpay to the original payment method in rupees, usually within 5–7 business days, and the
+        30 days added by that payment are removed from your plan. Free launch codes (such as lifetime launch
+        offers) were not paid for and have no refund value.
       </p>
 
       <h2>7. Chargebacks</h2>

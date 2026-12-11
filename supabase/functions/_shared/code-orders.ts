@@ -37,7 +37,7 @@ export async function findCodeOrderByRazorpayId(orderId: string): Promise<CodeOr
 export async function issueCodeForOrder(
   order: CodeOrderRow,
   paymentId: string,
-): Promise<{ code: string; plan: PaidPlanId; newlyIssued: boolean }> {
+): Promise<{ code: string; plan: PaidPlanId; newlyIssued: boolean; buyerEmail: string | null }> {
   let lastError: unknown;
   for (let attempt = 0; attempt < 3; attempt++) {
     const { data, error } = await adminClient().rpc('issue_purchase_code', {
@@ -58,20 +58,67 @@ export async function issueCodeForOrder(
       newly_issued: boolean;
       buyer_email: string | null;
     };
-    if (row.newly_issued && row.buyer_email) {
-      await emailCode(row.buyer_email, row.code, row.plan, order).catch((err) =>
-        log.error('code_email_failed', { orderId: order.id, ...errorFields(err) }),
-      );
-    }
     log.info('code_issued', { orderId: order.id, newlyIssued: row.newly_issued, plan: row.plan });
-    return { code: row.code, plan: row.plan, newlyIssued: row.newly_issued };
+    return { code: row.code, plan: row.plan, newlyIssued: row.newly_issued, buyerEmail: row.buyer_email };
   }
   throw new Error(
     `could not issue code: ${String((lastError as { message?: string })?.message ?? lastError)}`,
   );
 }
 
-async function emailCode(to: string, code: string, plan: PaidPlanId, order: CodeOrderRow) {
+export interface FulfilResult {
+  code: string;
+  plan: PaidPlanId;
+  /** true when the buyer's plan is active now (just activated, or by an earlier call) */
+  activated: boolean;
+  /** why it wasn't applied (e.g. a lifetime plan already covers it): the code stays usable to gift */
+  reason?: string;
+  expiresAt: string | null;
+}
+
+/**
+ * Pays → plan active. Issues the order's code and applies it to the buyer's own account.
+ * Idempotent: the checkout callback and the webhook may both call it, in any order.
+ */
+export async function fulfillOrder(order: CodeOrderRow, paymentId: string): Promise<FulfilResult> {
+  const issued = await issueCodeForOrder(order, paymentId);
+  let activated = false;
+  let reason: string | undefined;
+  let expiresAt: string | null = null;
+
+  if (order.user_id) {
+    const { data, error } = await adminClient().rpc('redeem_coupon', {
+      p_user_id: order.user_id,
+      p_code: issued.code,
+    });
+    if (error) throw new Error(error.message);
+    const r = data as { ok: boolean; error?: string; expiresAt?: string | null };
+    if (r.ok) {
+      activated = true;
+      expiresAt = r.expiresAt ?? null;
+    } else if (r.error === 'already_redeemed') {
+      activated = true; // an earlier call (callback or webhook) already applied it
+    } else {
+      reason = r.error;
+    }
+  }
+
+  if (issued.newlyIssued && issued.buyerEmail) {
+    await emailOrder(issued.buyerEmail, issued.code, issued.plan, order, activated).catch((err) =>
+      log.error('order_email_failed', { orderId: order.id, ...errorFields(err) }),
+    );
+  }
+  log.info('order_fulfilled', { orderId: order.id, activated, reason });
+  return { code: issued.code, plan: issued.plan, activated, reason, expiresAt };
+}
+
+async function emailOrder(
+  to: string,
+  code: string,
+  plan: PaidPlanId,
+  order: CodeOrderRow,
+  activated: boolean,
+) {
   const email = purchasedCodeEmail({
     siteUrl: siteUrl(),
     planName: PLANS[plan].name,
@@ -79,6 +126,7 @@ async function emailCode(to: string, code: string, plan: PaidPlanId, order: Code
     amountLabel: `${formatInr(order.amount_paise)} INR`,
     orderId: order.razorpay_order_id ?? order.id,
     paidAt: new Date().toISOString(),
+    activated,
   });
-  await sendEmail({ to, ...email, tags: [{ name: 'type', value: 'purchased_code' }] });
+  await sendEmail({ to, ...email, tags: [{ name: 'type', value: 'inr_purchase' }] });
 }

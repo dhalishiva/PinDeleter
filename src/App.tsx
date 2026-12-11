@@ -8,6 +8,7 @@ import { ProtectedRoute } from '@/features/auth/ProtectedRoute';
 import Home from '@/pages/marketing/Home';
 
 const Pricing = lazy(() => import('@/pages/marketing/Pricing'));
+const PricingIndia = lazy(() => import('@/pages/marketing/PricingIndia'));
 const About = lazy(() => import('@/pages/marketing/About'));
 const Contact = lazy(() => import('@/pages/marketing/Contact'));
 const Faq = lazy(() => import('@/pages/marketing/Faq'));
@@ -48,6 +49,7 @@ export default function App() {
         <Route element={<MarketingLayout />}>
           <Route index element={<Home />} />
           <Route path="pricing" element={s(<Pricing />)} />
+          <Route path="pricing/india" element={s(<PricingIndia />)} />
           <Route path="about" element={s(<About />)} />
           <Route path="contact" element={s(<Contact />)} />
           <Route path="faq" element={s(<Faq />)} />

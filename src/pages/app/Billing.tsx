@@ -9,7 +9,8 @@ import { PlanCards } from '@/features/billing/PlanCards';
 import { Checkout } from '@/features/billing/Checkout';
 import { usePayments, usePurchasedCodes } from '@/features/billing/hooks';
 import { RedeemCode } from '@/features/billing/RedeemCode';
-import { formatInr } from '@/features/billing/BuyCodeIndia';
+import { formatInr } from '@/features/billing/india';
+import { Link } from 'react-router-dom';
 import { useEntitlement, useProfile } from '@/features/settings/hooks';
 import { daysLeft, formatDate, formatDateTime, formatNumber } from '@/lib/format';
 import type { Payment } from '@/lib/types';
@@ -54,7 +55,10 @@ export default function Billing() {
       <Seo title="Billing" noindex path="/app/billing" />
       <h1 className="text-3xl sm:text-4xl">Billing</h1>
       <p className="mt-1 text-muted">
-        One-time passes, no subscriptions. Prices in USD — or buy a code in INR if you’re in India.
+        One-time passes, no subscriptions. Prices in USD.{' '}
+        <Link to="/pricing/india" className="font-bold text-primary underline-offset-2 hover:underline">
+          From India? Pay in ₹ with UPI →
+        </Link>
       </p>
 
       {isLoading || !entitlement ? (
@@ -110,7 +114,7 @@ export default function Billing() {
           <Ticket className="h-5 w-5 text-primary" aria-hidden /> Have a code?
         </h2>
         <p className="mt-1 text-sm text-muted">
-          Launch codes, gift codes and codes bought in INR all go here. Each code works once per account.
+          Launch codes and gift codes go here. Each code works once per account.
         </p>
         <div className="mt-4 max-w-xl">
           <RedeemCode initialCode={initialCode} />
@@ -189,7 +193,7 @@ export default function Billing() {
       </Card>
       {!!codes.data?.length && (
         <>
-          <h2 className="mt-12 text-2xl">Codes you bought</h2>
+          <h2 className="mt-12 text-2xl">Payments in INR</h2>
           <Card className="mt-4 overflow-hidden">
             <div className="overflow-x-auto">
               <table className="w-full min-w-[560px] text-left text-sm">
@@ -221,7 +225,11 @@ export default function Billing() {
                       <td className="px-5 py-3.5 tabular-nums">{formatInr(c.amount_paise)} INR</td>
                       <td className="px-5 py-3.5">
                         <Badge tone={c.status === 'refunded' ? 'sun' : c.redeemed ? 'gray' : 'success'}>
-                          {c.status === 'refunded' ? 'refunded' : c.redeemed ? 'used' : 'unused'}
+                          {c.status === 'refunded'
+                            ? 'refunded'
+                            : c.redeemed
+                              ? 'applied'
+                              : 'unused — giftable'}
                         </Badge>
                       </td>
                     </tr>

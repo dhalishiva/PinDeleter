@@ -1,6 +1,6 @@
-// India: verifies the Razorpay checkout signature and returns the buyer's new code right away.
+// India: verifies the Razorpay checkout signature and activates the plan on the buyer's account.
 import { requireUser } from '../_shared/auth.ts';
-import { findCodeOrderByRazorpayId, issueCodeForOrder } from '../_shared/code-orders.ts';
+import { findCodeOrderByRazorpayId, fulfillOrder } from '../_shared/code-orders.ts';
 import { z } from '../_shared/deps.ts';
 import { handler, HttpError, json, parseJson } from '../_shared/http.ts';
 import { log } from '../_shared/log.ts';
@@ -37,7 +37,7 @@ Deno.serve(
       );
     }
 
-    const issued = await issueCodeForOrder(order, body.paymentId);
-    return json(req, { code: issued.code, plan: issued.plan });
+    const result = await fulfillOrder(order, body.paymentId);
+    return json(req, result);
   }),
 );

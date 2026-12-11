@@ -95,7 +95,7 @@ export default function Privacy() {
             <td>Payment data</td>
             <td>
               Plan, amount, currency, PayPal order and capture IDs, payer email and country, payment status;
-              for codes bought in India, Razorpay order and payment IDs and the issued code
+              for payments in India, Razorpay order and payment IDs
             </td>
             <td>PayPal, Razorpay</td>
             <td>Activating plans, receipts/invoices, refunds, tax and accounting</td>

@@ -41,12 +41,12 @@ const BILLING_FAQ = [
   {
     category: 'billing' as const,
     q: 'I’m in India — how do I pay?',
-    a: 'PayPal doesn’t support payments between Indian buyers and Indian sellers, so in India you buy a code instead: pay in rupees with UPI, cards or netbanking through Razorpay (₹399 for the Cleanup Pass, ₹1,199 for Agency). You get the code on screen and by email — apply it on the Billing page.',
+    a: 'PayPal doesn’t support payments between Indian buyers and Indian sellers, so we have separate plans for India: pay in rupees with UPI, cards or netbanking through Razorpay (₹399 for the Cleanup Pass, ₹1,199 for Agency) on the “Plans for India” page. Your plan activates instantly.',
   },
   {
     category: 'billing' as const,
     q: 'I have a code. Where do I use it?',
-    a: 'Sign in and open Billing → “Have a code?”, or paste it in the checkout window. Each code works once per account. Bought codes can be gifted until they’re used.',
+    a: 'Sign in and open Billing → “Have a code?”, or paste it in the checkout window. Each code works once per account.',
   },
   {
     category: 'billing' as const,
@@ -105,11 +105,23 @@ export default function Pricing() {
             All prices are in US dollars for every country. PayPal may show the price converted into your
             local currency.
           </p>
-          <p className="mt-2 text-center text-sm text-muted">
-            <strong className="text-ink">In India?</strong> Pay in rupees with UPI or cards — ₹399 for the
-            Cleanup Pass, ₹1,199 for Agency — and get a code to apply. Have a launch code? Apply it on the
-            Billing page after you sign up.
-          </p>
+          <Link
+            to="/pricing/india"
+            className="mx-auto mt-6 flex max-w-xl items-center gap-3 rounded-3xl border-2 border-line bg-tint-sun px-5 py-4 transition hover:-translate-y-0.5 hover:shadow-card"
+          >
+            <span className="text-2xl" aria-hidden>
+              🇮🇳
+            </span>
+            <span className="flex-1">
+              <span className="block font-extrabold">From India? See plans in ₹</span>
+              <span className="block text-sm text-muted">
+                Cleanup Pass ₹399 · Agency ₹1,199 — pay with UPI, cards or netbanking
+              </span>
+            </span>
+            <span aria-hidden className="text-xl font-black">
+              →
+            </span>
+          </Link>
         </div>
       </section>
       <section className="bg-tint-violet py-16">

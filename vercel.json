@@ -9,6 +9,10 @@
       "destination": "/index.html"
     },
     {
+      "source": "/pricing/india",
+      "destination": "/index.html"
+    },
+    {
       "source": "/auth/callback",
       "destination": "/index.html"
     },

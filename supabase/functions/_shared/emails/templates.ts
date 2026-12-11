@@ -155,25 +155,39 @@ export function purchasedCodeEmail(p: {
   amountLabel: string;
   orderId: string;
   paidAt: string;
+  /** true: the plan was applied to the buyer's account automatically */
+  activated: boolean;
 }): RenderedEmail {
   const applyUrl = `${p.siteUrl}/app/billing?code=${encodeURIComponent(p.code)}`;
   const rows: [string, string][] = [
-    ['Your code', p.code],
-    ['Gives', `${p.planName} for 30 days (one-time, no auto-renewal)`],
+    ['Plan', `${p.planName} — 30 days (one-time, no auto-renewal)`],
     ['Amount paid', p.amountLabel],
     ['Date', fmtDate(p.paidAt)],
     ['Razorpay order ID', p.orderId],
+    [p.activated ? 'Reference code' : 'Your code', p.code],
   ];
+  const intro = p.activated
+    ? `<p>Thanks for your purchase! Your <strong>${esc(p.planName)}</strong> is active on your PinDeleter account now — unlimited deletions for 30 days.</p>`
+    : `<p>Thanks for your purchase! Apply this code on the Billing page to activate your ${esc(p.planName)}. You can also gift it — each code works once.</p>
+<p style="font-size:26px;font-weight:800;letter-spacing:3px;text-align:center;margin:20px 0">${esc(p.code)}</p>`;
+  const cta = p.activated
+    ? button(`${p.siteUrl}/app`, 'Start cleaning up')
+    : button(applyUrl, 'Apply my code');
   const html = layout({
-    preheader: `Your PinDeleter code: ${p.code}`,
-    heading: 'Here’s your PinDeleter code',
-    bodyHtml: `<p>Thanks for your purchase! Apply this code on the Billing page to activate your ${esc(p.planName)}. You can also gift it — each code works once.</p>
-<p style="font-size:26px;font-weight:800;letter-spacing:3px;text-align:center;margin:20px 0">${esc(p.code)}</p>
-<p style="margin:22px 0;text-align:center">${button(applyUrl, 'Apply my code')}</p>
+    preheader: p.activated ? `${p.planName} is active` : `Your PinDeleter code: ${p.code}`,
+    heading: p.activated ? 'Your plan is active 🎉' : 'Here’s your PinDeleter code',
+    bodyHtml: `${intro}
+<p style="margin:22px 0;text-align:center">${cta}</p>
 ${table(rows)}
 <p style="font-size:13px;color:#767676">Seller: ${esc(BUSINESS.operator)} (proprietor: ${esc(BUSINESS.proprietor)}), ${esc(BUSINESS.address)}. This email is your receipt.</p>
-<p style="font-size:13px;color:#767676">Refunds: unused codes can be refunded within 7 days. See ${esc(p.siteUrl)}/refund-policy.</p>`,
+<p style="font-size:13px;color:#767676">Refunds: see ${esc(p.siteUrl)}/refund-policy.</p>`,
   });
-  const text = `Here's your PinDeleter code: ${p.code}\n\nApply it here: ${applyUrl}\n\n${rows.map(([k, v]) => `${k}: ${v}`).join('\n')}\n\nSeller: ${BUSINESS.operator} (proprietor: ${BUSINESS.proprietor}), ${BUSINESS.address}\nRefund policy: ${p.siteUrl}/refund-policy\n`;
-  return { subject: `Your PinDeleter code — ${p.planName}`, html, text };
+  const text = `${p.activated ? `Your ${p.planName} is active.` : `Here's your PinDeleter code: ${p.code}\nApply it here: ${applyUrl}`}\n\n${rows.map(([k, v]) => `${k}: ${v}`).join('\n')}\n\nSeller: ${BUSINESS.operator} (proprietor: ${BUSINESS.proprietor}), ${BUSINESS.address}\nRefund policy: ${p.siteUrl}/refund-policy\n`;
+  return {
+    subject: p.activated
+      ? `Receipt: ${p.planName} is active — PinDeleter`
+      : `Your PinDeleter code — ${p.planName}`,
+    html,
+    text,
+  };
 }
