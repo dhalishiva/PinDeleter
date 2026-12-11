@@ -101,7 +101,7 @@ export function PlanCards({ currentPlan, compact, onPaid, plans = ['free', 'pass
         open={!!checkoutPlan}
         onClose={() => setCheckoutPlan(null)}
         title="Checkout"
-        description="Secure payment through PayPal. Your plan activates instantly."
+        description="Pay with UPI in India, or PayPal / card anywhere else. Your plan activates instantly."
       >
         {checkoutPlan && (
           <Checkout
