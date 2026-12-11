@@ -14,7 +14,7 @@ export function useProfile() {
       const { data, error } = await supabase
         .from('profiles')
         .select(
-          'id, email, display_name, notify_on_job_complete, free_deletions_used, plan, plan_expires_at, created_at',
+          'id, email, display_name, notify_on_job_complete, free_deletions_used, plan, plan_expires_at, lifetime_plan, created_at',
         )
         .eq('id', user!.id)
         .single();

@@ -51,7 +51,8 @@ export default function Refund() {
           use the <Link to="/contact">contact form</Link> with the topic “Billing &amp; refunds”.
         </li>
         <li>
-          Include your PayPal order ID or capture ID (shown on the Billing page and in your receipt email).
+          Include your PayPal order ID or capture ID, or for codes bought in India your Razorpay order ID and
+          the code (all shown on the Billing page and in your receipt email).
         </li>
         <li>We will confirm eligibility, usually within 2 business days.</li>
       </ol>
@@ -65,20 +66,29 @@ export default function Refund() {
         removed from your plan.
       </p>
 
-      <h2>6. Chargebacks</h2>
+      <h2>6. Codes bought in India (Razorpay)</h2>
+      <p>
+        An <strong>unused</strong> code bought in INR can be refunded in full within 7 days of purchase. Once
+        a code has been applied, the 7-day rule in section 2 applies to the pass it activated. Approved
+        refunds go back through Razorpay to the original payment method in Indian rupees, usually within 5–7
+        business days, and the code is cancelled. Free launch codes (such as lifetime launch offers) were not
+        paid for and have no refund value.
+      </p>
+
+      <h2>7. Chargebacks</h2>
       <p>
         Please contact us before opening a dispute — we are happy to help. If a payment is reversed through a
         dispute or chargeback, the corresponding plan time is removed.
       </p>
 
-      <h2>7. Your statutory rights</h2>
+      <h2>8. Your statutory rights</h2>
       <p>
         This policy does not limit any refund or withdrawal rights you have under the mandatory consumer law
         of your country. By starting a paid deletion job you request that the digital service begins
         immediately, which may affect statutory withdrawal rights where the law allows.
       </p>
 
-      <h2>8. Contact</h2>
+      <h2>9. Contact</h2>
       <p>
         {SITE.operator} · <a href={`mailto:${email}`}>{email}</a>
       </p>

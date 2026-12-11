@@ -65,5 +65,8 @@ verify_jwt = false
 [functions.contact-submit]
 verify_jwt = false
 
+[functions.razorpay-webhook]
+verify_jwt = false
+
 # Every other function keeps verify_jwt = true (the default) and additionally verifies the
 # user or service role inside the function.

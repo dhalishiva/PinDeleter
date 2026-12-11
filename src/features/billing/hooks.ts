@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/lib/supabase';
 import { qk } from '@/lib/queryClient';
-import type { Payment } from '@/lib/types';
+import type { Payment, PurchasedCode } from '@/lib/types';
 import { useAuth } from '@/features/auth/AuthProvider';
 
 export function usePayments() {
@@ -19,6 +19,19 @@ export function usePayments() {
         .order('created_at', { ascending: false });
       if (error) throw error;
       return (data ?? []) as Payment[];
+    },
+  });
+}
+
+export function usePurchasedCodes() {
+  const { user } = useAuth();
+  return useQuery({
+    queryKey: qk.purchasedCodes,
+    enabled: !!user,
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc('my_purchased_codes');
+      if (error) throw error;
+      return (data ?? []) as PurchasedCode[];
     },
   });
 }

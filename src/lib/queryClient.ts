@@ -25,4 +25,5 @@ export const qk = {
   jobEvents: (id: string) => ['jobEvents', id] as const,
   jobPending: (id: string) => ['jobPending', id] as const,
   payments: ['payments'] as const,
+  purchasedCodes: ['purchasedCodes'] as const,
 };

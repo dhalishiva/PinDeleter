@@ -59,6 +59,8 @@ export interface ProfilePlanState {
   plan: PlanId;
   plan_expires_at: string | null;
   free_deletions_used: number;
+  /** Lifetime plan from a code (e.g. EARLY100). Sits alongside the timed pass; the higher tier wins. */
+  lifetime_plan?: PlanId | null;
 }
 
 export interface Entitlement {
@@ -69,13 +71,23 @@ export interface Entitlement {
   freeDeletionsUsed: number;
   freeDeletionsRemaining: number;
   maxConnections: number;
+  /** null for free plans and lifetime plans. */
   expiresAt: string | null;
+  isLifetime: boolean;
+}
+
+export function planRank(plan: PlanId): number {
+  return TIER_RANK[plan];
 }
 
 export function computeEntitlement(profile: ProfilePlanState, now: Date = new Date()): Entitlement {
   const expires = profile.plan_expires_at ? new Date(profile.plan_expires_at) : null;
-  const isPaidActive = profile.plan !== 'free' && expires !== null && expires.getTime() > now.getTime();
-  const plan: PlanId = isPaidActive ? profile.plan : 'free';
+  const timedActive = profile.plan !== 'free' && expires !== null && expires.getTime() > now.getTime();
+  const timedPlan: PlanId = timedActive ? profile.plan : 'free';
+  const lifetime = profile.lifetime_plan && profile.lifetime_plan !== 'free' ? profile.lifetime_plan : null;
+  const isLifetime = lifetime !== null && TIER_RANK[lifetime] >= TIER_RANK[timedPlan];
+  const plan: PlanId = isLifetime ? lifetime : timedPlan;
+  const isPaidActive = plan !== 'free';
   const used = Math.max(0, profile.free_deletions_used);
   return {
     plan,
@@ -84,7 +96,8 @@ export function computeEntitlement(profile: ProfilePlanState, now: Date = new Da
     freeDeletionsUsed: used,
     freeDeletionsRemaining: Math.max(0, FREE_DELETION_LIMIT - used),
     maxConnections: PLANS[plan].maxConnections,
-    expiresAt: isPaidActive && expires ? expires.toISOString() : null,
+    expiresAt: isPaidActive && !isLifetime && expires ? expires.toISOString() : null,
+    isLifetime,
   };
 }
 

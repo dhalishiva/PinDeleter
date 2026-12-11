@@ -3,6 +3,8 @@ import { ShieldCheck } from 'lucide-react';
 import { Spinner } from '@/components/ui';
 import { useAppConfig } from '@/features/config/useAppConfig';
 import { formatPrice, PLANS, type PaidPlanId } from '@/config/site';
+import { BuyCodeIndia } from './BuyCodeIndia';
+import { RedeemCode } from './RedeemCode';
 
 const PayPalButtonsPanel = lazy(() => import('./PayPalButtonsPanel'));
 
@@ -48,6 +50,13 @@ export function Checkout({ plan, onPaid }: { plan: PaidPlanId; onPaid?: () => vo
           ? ' (PayPal sandbox — test payments only.)'
           : ''}
       </p>
+      <div className="mt-5 space-y-4 border-t border-line pt-5">
+        <BuyCodeIndia plan={plan} onApplied={onPaid} />
+        <div>
+          <p className="mb-2 text-sm font-extrabold">Have a code?</p>
+          <RedeemCode compact onRedeemed={() => onPaid?.()} />
+        </div>
+      </div>
     </div>
   );
 }

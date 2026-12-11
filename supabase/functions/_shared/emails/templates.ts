@@ -147,3 +147,33 @@ export function contactAckEmail(p: { name: string; topic: string; message: strin
     text: `Thanks, ${p.name}! We received your message about "${p.topic}" and will reply within 2 business days.\n\n${BUSINESS.supportEmail}`,
   };
 }
+
+export function purchasedCodeEmail(p: {
+  siteUrl: string;
+  planName: string;
+  code: string;
+  amountLabel: string;
+  orderId: string;
+  paidAt: string;
+}): RenderedEmail {
+  const applyUrl = `${p.siteUrl}/app/billing?code=${encodeURIComponent(p.code)}`;
+  const rows: [string, string][] = [
+    ['Your code', p.code],
+    ['Gives', `${p.planName} for 30 days (one-time, no auto-renewal)`],
+    ['Amount paid', p.amountLabel],
+    ['Date', fmtDate(p.paidAt)],
+    ['Razorpay order ID', p.orderId],
+  ];
+  const html = layout({
+    preheader: `Your PinDeleter code: ${p.code}`,
+    heading: 'Here’s your PinDeleter code',
+    bodyHtml: `<p>Thanks for your purchase! Apply this code on the Billing page to activate your ${esc(p.planName)}. You can also gift it — each code works once.</p>
+<p style="font-size:26px;font-weight:800;letter-spacing:3px;text-align:center;margin:20px 0">${esc(p.code)}</p>
+<p style="margin:22px 0;text-align:center">${button(applyUrl, 'Apply my code')}</p>
+${table(rows)}
+<p style="font-size:13px;color:#767676">Seller: ${esc(BUSINESS.operator)} (proprietor: ${esc(BUSINESS.proprietor)}), ${esc(BUSINESS.address)}. This email is your receipt.</p>
+<p style="font-size:13px;color:#767676">Refunds: unused codes can be refunded within 7 days. See ${esc(p.siteUrl)}/refund-policy.</p>`,
+  });
+  const text = `Here's your PinDeleter code: ${p.code}\n\nApply it here: ${applyUrl}\n\n${rows.map(([k, v]) => `${k}: ${v}`).join('\n')}\n\nSeller: ${BUSINESS.operator} (proprietor: ${BUSINESS.proprietor}), ${BUSINESS.address}\nRefund policy: ${p.siteUrl}/refund-policy\n`;
+  return { subject: `Your PinDeleter code — ${p.planName}`, html, text };
+}

@@ -1,13 +1,15 @@
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Crown, Printer, Receipt } from 'lucide-react';
+import { Crown, Infinity as InfinityIcon, Printer, Receipt, Ticket } from 'lucide-react';
 import { Seo } from '@/components/Seo';
 import { Button } from '@/components/Button';
 import { Modal } from '@/components/Modal';
 import { Badge, Card, ProgressBar, Skeleton, type Tone } from '@/components/ui';
 import { PlanCards } from '@/features/billing/PlanCards';
 import { Checkout } from '@/features/billing/Checkout';
-import { usePayments } from '@/features/billing/hooks';
+import { usePayments, usePurchasedCodes } from '@/features/billing/hooks';
+import { RedeemCode } from '@/features/billing/RedeemCode';
+import { formatInr } from '@/features/billing/BuyCodeIndia';
 import { useEntitlement, useProfile } from '@/features/settings/hooks';
 import { daysLeft, formatDate, formatDateTime, formatNumber } from '@/lib/format';
 import type { Payment } from '@/lib/types';
@@ -29,17 +31,20 @@ export default function Billing() {
   const { entitlement, isLoading } = useEntitlement();
   const { data: profile } = useProfile();
   const payments = usePayments();
+  const codes = usePurchasedCodes();
   const [params, setParams] = useSearchParams();
   const initial = params.get('checkout');
+  const [initialCode] = useState(() => params.get('code') ?? '');
   const [checkout, setCheckout] = useState<PaidPlanId | null>(
     initial === 'pass' || initial === 'agency' ? initial : null,
   );
   const [receipt, setReceipt] = useState<Payment | null>(null);
 
   useEffect(() => {
-    if (params.get('checkout')) {
+    if (params.get('checkout') || params.get('code')) {
       const next = new URLSearchParams(params);
       next.delete('checkout');
+      next.delete('code');
       setParams(next, { replace: true });
     }
   }, [params, setParams]);
@@ -48,7 +53,9 @@ export default function Billing() {
     <>
       <Seo title="Billing" noindex path="/app/billing" />
       <h1 className="text-3xl sm:text-4xl">Billing</h1>
-      <p className="mt-1 text-muted">One-time passes, no subscriptions. Prices in USD.</p>
+      <p className="mt-1 text-muted">
+        One-time passes, no subscriptions. Prices in USD — or buy a code in INR if you’re in India.
+      </p>
 
       {isLoading || !entitlement ? (
         <Skeleton className="mt-8 h-40" />
@@ -61,7 +68,13 @@ export default function Billing() {
                 {entitlement.unlimited && <Crown className="h-6 w-6 text-sunflower" aria-hidden />}
                 {PLANS[entitlement.plan].name}
               </p>
-              {entitlement.unlimited ? (
+              {entitlement.isLifetime ? (
+                <p className="mt-1 flex items-center gap-1.5 text-muted">
+                  <InfinityIcon className="h-4 w-4 text-success" aria-hidden />
+                  <strong className="text-ink">Lifetime access</strong> · unlimited deletions · up to{' '}
+                  {entitlement.maxConnections} account{entitlement.maxConnections > 1 ? 's' : ''}
+                </p>
+              ) : entitlement.unlimited ? (
                 <p className="mt-1 text-muted">
                   Unlimited deletions until{' '}
                   <strong className="text-ink">
@@ -91,6 +104,18 @@ export default function Billing() {
           </div>
         </Card>
       )}
+
+      <Card className="mt-6 p-6">
+        <h2 className="flex items-center gap-2 text-xl">
+          <Ticket className="h-5 w-5 text-primary" aria-hidden /> Have a code?
+        </h2>
+        <p className="mt-1 text-sm text-muted">
+          Launch codes, gift codes and codes bought in INR all go here. Each code works once per account.
+        </p>
+        <div className="mt-4 max-w-xl">
+          <RedeemCode initialCode={initialCode} />
+        </div>
+      </Card>
 
       <h2 className="mt-12 text-2xl">{entitlement?.unlimited ? 'Extend or upgrade' : 'Upgrade'}</h2>
       <p className="mt-1 text-muted">
@@ -162,6 +187,52 @@ export default function Billing() {
           </div>
         )}
       </Card>
+      {!!codes.data?.length && (
+        <>
+          <h2 className="mt-12 text-2xl">Codes you bought</h2>
+          <Card className="mt-4 overflow-hidden">
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[560px] text-left text-sm">
+                <thead className="bg-tint-violet">
+                  <tr>
+                    <th scope="col" className="px-5 py-3 font-extrabold">
+                      Date
+                    </th>
+                    <th scope="col" className="px-5 py-3 font-extrabold">
+                      Code
+                    </th>
+                    <th scope="col" className="px-5 py-3 font-extrabold">
+                      Plan
+                    </th>
+                    <th scope="col" className="px-5 py-3 font-extrabold">
+                      Amount
+                    </th>
+                    <th scope="col" className="px-5 py-3 font-extrabold">
+                      Status
+                    </th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-line">
+                  {codes.data.map((c) => (
+                    <tr key={c.id}>
+                      <td className="px-5 py-3.5">{formatDateTime(c.paid_at)}</td>
+                      <td className="px-5 py-3.5 font-mono font-bold tracking-wider">{c.code ?? '—'}</td>
+                      <td className="px-5 py-3.5 font-bold">{PLANS[c.plan].name} · 30 days</td>
+                      <td className="px-5 py-3.5 tabular-nums">{formatInr(c.amount_paise)} INR</td>
+                      <td className="px-5 py-3.5">
+                        <Badge tone={c.status === 'refunded' ? 'sun' : c.redeemed ? 'gray' : 'success'}>
+                          {c.status === 'refunded' ? 'refunded' : c.redeemed ? 'used' : 'unused'}
+                        </Badge>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </Card>
+        </>
+      )}
+
       <p className="mt-3 text-xs text-muted">
         Need a refund? See the refund policy or contact {SITE.supportEmail} with your PayPal order ID.
       </p>

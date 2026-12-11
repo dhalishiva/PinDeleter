@@ -20,6 +20,7 @@ export interface Profile {
   free_deletions_used: number;
   plan: PlanId;
   plan_expires_at: string | null;
+  lifetime_plan: PlanId | null;
   created_at: string;
 }
 
@@ -144,4 +145,17 @@ export interface AppConfig {
   freeLimit: number;
   paypalClientId: string | null;
   paypalEnv: 'sandbox' | 'live';
+  razorpayEnabled?: boolean;
+  inrPricesPaise?: Record<'pass' | 'agency', number>;
+}
+
+export interface PurchasedCode {
+  id: string;
+  code: string | null;
+  plan: 'pass' | 'agency';
+  amount_paise: number;
+  currency: 'INR';
+  status: 'paid' | 'refunded';
+  paid_at: string | null;
+  redeemed: boolean;
 }

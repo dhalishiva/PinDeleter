@@ -83,7 +83,14 @@ export default function Overview() {
               icon={<Sparkles className="h-5 w-5 text-teal" aria-hidden />}
               tone="teal"
             />
-            {entitlement?.unlimited ? (
+            {entitlement?.isLifetime ? (
+              <StatTile
+                label="Your pass"
+                value="Lifetime"
+                icon={<Crown className="h-5 w-5 text-[#5C4A00]" aria-hidden />}
+                tone="sun"
+              />
+            ) : entitlement?.unlimited ? (
               <StatTile
                 label="Pass days left"
                 value={daysLeft(entitlement.expiresAt)}
@@ -149,11 +156,17 @@ export default function Overview() {
                   <Badge tone="pink" icon={<Crown className="h-3.5 w-3.5" aria-hidden />}>
                     {PLANS[entitlement.plan].name}
                   </Badge>
-                  <p className="mt-3 text-muted">
-                    Unlimited deletions until{' '}
-                    <strong className="text-ink">{formatDate(entitlement.expiresAt)}</strong> (
-                    {daysLeft(entitlement.expiresAt)} days left).
-                  </p>
+                  {entitlement.isLifetime ? (
+                    <p className="mt-3 text-muted">
+                      <strong className="text-ink">Lifetime access</strong> — unlimited deletions, no expiry.
+                    </p>
+                  ) : (
+                    <p className="mt-3 text-muted">
+                      Unlimited deletions until{' '}
+                      <strong className="text-ink">{formatDate(entitlement.expiresAt)}</strong> (
+                      {daysLeft(entitlement.expiresAt)} days left).
+                    </p>
+                  )}
                 </div>
               ) : (
                 <div className="mt-4">

@@ -40,6 +40,16 @@ const BILLING_FAQ = [
   },
   {
     category: 'billing' as const,
+    q: 'I’m in India — how do I pay?',
+    a: 'PayPal doesn’t support payments between Indian buyers and Indian sellers, so in India you buy a code instead: pay in rupees with UPI, cards or netbanking through Razorpay (₹399 for the Cleanup Pass, ₹1,199 for Agency). You get the code on screen and by email — apply it on the Billing page.',
+  },
+  {
+    category: 'billing' as const,
+    q: 'I have a code. Where do I use it?',
+    a: 'Sign in and open Billing → “Have a code?”, or paste it in the checkout window. Each code works once per account. Bought codes can be gifted until they’re used.',
+  },
+  {
+    category: 'billing' as const,
     q: 'What happens after 30 days?',
     a: `Your plan simply ends — nothing renews and nothing is charged. You go back to the free plan; any of your ${FREE_DELETION_LIMIT} free deletions you haven’t used remain available.`,
   },
@@ -94,6 +104,11 @@ export default function Pricing() {
           <p className="mt-6 text-center text-sm text-muted">
             All prices are in US dollars for every country. PayPal may show the price converted into your
             local currency.
+          </p>
+          <p className="mt-2 text-center text-sm text-muted">
+            <strong className="text-ink">In India?</strong> Pay in rupees with UPI or cards — ₹399 for the
+            Cleanup Pass, ₹1,199 for Agency — and get a code to apply. Have a launch code? Apply it on the
+            Billing page after you sign up.
           </p>
         </div>
       </section>

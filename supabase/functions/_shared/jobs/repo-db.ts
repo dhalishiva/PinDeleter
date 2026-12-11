@@ -19,7 +19,7 @@ export async function getProfilePlan(
 ): Promise<ProfilePlanState & { email: string | null; notify_on_job_complete: boolean }> {
   const { data, error } = await adminClient()
     .from('profiles')
-    .select('plan, plan_expires_at, free_deletions_used, email, notify_on_job_complete')
+    .select('plan, plan_expires_at, lifetime_plan, free_deletions_used, email, notify_on_job_complete')
     .eq('id', userId)
     .single();
   check(error);

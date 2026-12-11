@@ -94,9 +94,10 @@ export default function Privacy() {
           <tr>
             <td>Payment data</td>
             <td>
-              Plan, amount, currency, PayPal order and capture IDs, payer email and country, payment status
+              Plan, amount, currency, PayPal order and capture IDs, payer email and country, payment status;
+              for codes bought in India, Razorpay order and payment IDs and the issued code
             </td>
-            <td>PayPal</td>
+            <td>PayPal, Razorpay</td>
             <td>Activating plans, receipts/invoices, refunds, tax and accounting</td>
           </tr>
           <tr>
@@ -120,8 +121,9 @@ export default function Privacy() {
         </tbody>
       </table>
       <p>
-        We do not collect card numbers or bank details — PayPal processes them directly. We do not use
-        analytics or advertising trackers. We do not knowingly collect sensitive categories of data.
+        We do not collect card numbers, UPI IDs or bank details — PayPal and Razorpay process them directly.
+        We do not use analytics or advertising trackers. We do not knowingly collect sensitive categories of
+        data.
       </p>
 
       <h2>3. Pinterest permissions (scopes) and why we need them</h2>
@@ -222,6 +224,13 @@ export default function Privacy() {
             <td>Payment processing (PayPal acts as an independent controller for its own payment data)</td>
           </tr>
           <tr>
+            <td>Razorpay Software Private Limited (India)</td>
+            <td>
+              Payment processing for codes bought in Indian rupees (Razorpay acts as an independent controller
+              for its own payment data)
+            </td>
+          </tr>
+          <tr>
             <td>Resend, Inc.</td>
             <td>Sending transactional emails (job finished, receipts, support replies)</td>
           </tr>
@@ -279,7 +288,7 @@ export default function Privacy() {
         We use only essential cookies and browser local storage: to keep you signed in, remember your theme,
         your selected Pinterest account and your current pin selection. We use no analytics, advertising or
         tracking cookies, so no consent banner is required. See our <Link to="/cookies">Cookie Notice</Link>.
-        PayPal may set its own cookies when you open its checkout.
+        PayPal and Razorpay may set their own cookies when you open their checkout.
       </p>
 
       <h2>9. Security</h2>

@@ -52,7 +52,7 @@ export function StatTile({
   suffix,
 }: {
   label: string;
-  value: number;
+  value: number | string;
   icon?: ReactNode;
   tone?: 'pink' | 'violet' | 'teal' | 'sky' | 'sun';
   suffix?: ReactNode;
@@ -64,7 +64,7 @@ export function StatTile({
         {icon}
       </div>
       <div className="mt-2 text-3xl font-black tracking-tight text-ink">
-        <AnimatedCounter value={value} />
+        {typeof value === 'number' ? <AnimatedCounter value={value} /> : value}
         {suffix}
       </div>
     </div>
